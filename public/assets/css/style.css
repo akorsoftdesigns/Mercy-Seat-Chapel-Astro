@@ -864,6 +864,21 @@ html:not(.no-js) .place__tabs.reveal:not(.is-in) .place__tab { opacity: 0; }
   content: "Now playing"; position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 999px;
   background: var(--c-secondary); color: var(--c-white); font: 700 12px/1.4 var(--f-heading); letter-spacing: .04em;
 }
+/* Watch Live: "Live" label (on the thumbnail while the stream is on) and the "We're live now" bar
+   shown above a player that is still playing an older video (initVideos in main.js) */
+.live-badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+  background: var(--c-accent); color: var(--c-white); font: 700 12px/1.4 var(--f-heading); letter-spacing: .08em; text-transform: uppercase;
+}
+.live-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: livePulse 1.4s ease-in-out infinite; }
+@keyframes livePulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .live-badge::before { animation: none; } }
+.yt__live { position: absolute; left: 14px; top: 14px; }
+.live-alert {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 16px; padding: 12px 16px;
+  background: var(--c-white); border-radius: var(--r-card); box-shadow: var(--shadow-md);
+}
+.live-alert__text { flex: 1; font: 700 16px/1.3 var(--f-heading); color: var(--c-primary); }
 
 /* ---------- Cards ---------- */
 .grid { display: grid; gap: 24px; }

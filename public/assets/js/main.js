@@ -724,18 +724,57 @@ function initVideos() {
   // with the YouTube API: the live stream if there is one, else the most recent livestream
   // (SITE.liveVideoId). It also re-reads assets/data/youtube-live.json in case this page was
   // cached before a stream started. With neither, the channel's live stream is embedded.
+  // Live switch: while the page is open (and its tab visible) it re-reads that file every
+  // LIVE_CHECK_SECONDS, so nobody has to refresh when a service (Sunday, Tuesday or any other)
+  // goes live. A player that hasn't been started switches to the stream by itself; one already
+  // playing an older video gets a "We're live now" bar instead, so the viewer isn't cut off.
+  // Reading the file uses no YouTube quota. To turn the switch off, set LIVE_CHECK_SECONDS to 0.
+  const LIVE_CHECK_SECONDS = 30;
   document.querySelectorAll(".yt[data-live]").forEach((box) => {
+    let shown = ""; // the video in this player
     const use = (id) => {
-      box.dataset.id = id; delete box.dataset.src;
+      shown = id; box.dataset.id = id; delete box.dataset.src;
       const img = box.querySelector("img");
       if (img) img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
     };
     if (SITE.liveVideoId) use(SITE.liveVideoId);
     else box.dataset.src = `https://www.youtube-nocookie.com/embed/live_stream?channel=${SITE.youtubeChannelId}&autoplay=1`;
-    fetch(`assets/data/youtube-live.json?m=${Math.floor(Date.now() / 60000)}`)
+    let bar = null;
+    const playLive = (id) => {
+      bar?.remove(); bar = null;
+      use(id);
+      box.innerHTML = ytIframe(`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`, box.dataset.title);
+    };
+    const showBar = (id) => {
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.className = "live-alert";
+        bar.setAttribute("role", "status");
+        bar.innerHTML = `<span class="live-badge">Live</span><span class="live-alert__text">We’re live now</span>
+          <button class="btn btn--primary btn--sm" type="button">Watch live</button>`;
+        box.before(bar);
+      }
+      bar.querySelector("button").onclick = () => playLive(id);
+    };
+    const check = () => fetch(`assets/data/youtube-live.json?t=${Date.now()}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { const id = d?.liveVideoId || ""; if (/^[\w-]{11}$/.test(id) && !box.querySelector("iframe")) use(id); })
+      .then((d) => {
+        const id = d?.liveVideoId || "", live = d?.status === "live";
+        if (!/^[\w-]{11}$/.test(id)) return;
+        const started = !!box.querySelector("iframe");
+        if (id !== shown && (!started || live)) started ? showBar(id) : use(id);
+        if (!live && bar) { bar.remove(); bar = null; } // the stream has ended
+        // "Live" label on the thumbnail while the shown video is the live stream (text, not colour alone)
+        const badge = box.querySelector(".live-badge");
+        if (live && id === shown && !started && !badge) box.insertAdjacentHTML("beforeend", '<span class="live-badge yt__live">Live</span>');
+        else if (!(live && id === shown)) badge?.remove();
+      })
       .catch(() => {});
+    check();
+    if (LIVE_CHECK_SECONDS > 0) {
+      setInterval(() => { if (!document.hidden) check(); }, LIVE_CHECK_SECONDS * 1000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+    }
   });
   document.querySelectorAll(".yt[data-uploads]").forEach((box) => { box.innerHTML = ytUploadsMarkup(); });
   document.querySelectorAll(".yt[data-id], .yt[data-uploads]").forEach(setupYt);
