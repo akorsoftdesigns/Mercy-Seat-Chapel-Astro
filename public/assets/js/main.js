@@ -719,6 +719,76 @@ function setupYt(box) {
     box.innerHTML = ytIframe(src, box.dataset.title);
   });
 }
+/* "We're live now" bar, on every page while a service is streaming (any day: it follows the live
+   check, not a timetable). Reads assets/data/youtube-live.json, which the website build fills when
+   YouTube is live (status "live", with the stream's title), on load and every LIVE_BAR_SECONDS while
+   the tab is visible; no YouTube quota. The bar sits under the header with a "Join live" link to Watch
+   Live, and can be closed (remembered for that stream only). Watch Live itself has its own bar
+   (initVideos), so it only gets the red dot added to the menu's Sermons / Watch Live links.
+   To turn it off, set LIVE_BAR_SECONDS to 0. */
+const LIVE_BAR_SECONDS = 60;
+function initLiveBar() {
+  if (!LIVE_BAR_SECONDS) return;
+  const header = document.getElementById("site-header");
+  const onLivePage = !!document.querySelector(".yt[data-live]");
+  const closedKey = "msc-live-bar-closed";
+  const closedFor = () => { try { return localStorage.getItem(closedKey) || ""; } catch { return ""; } };
+  let bar = null, dots = false;
+  // Red dot (plus "live now" for screen readers) next to the menu's Sermons and Watch Live links
+  const setDots = (on) => {
+    if (on === dots) return;
+    dots = on;
+    document.querySelectorAll('#site-header .nav-link[href="sermons.html"], #site-header .dropdown a[href="live.html"], #mobile-menu a[href="live.html"]').forEach((a) => {
+      if (on) a.insertAdjacentHTML("beforeend", '<span class="live-dot" aria-hidden="true"></span><span class="sr-only"> (live now)</span>');
+      else a.querySelectorAll(".live-dot, .live-dot + .sr-only").forEach((s) => s.remove());
+    });
+    // The phone menu's Sermons button (it opens the submenu holding Watch Live)
+    document.querySelectorAll(".m-group > button").forEach((b) => {
+      if (b.textContent.trim() !== "Sermons") return;
+      if (on) b.firstChild.after(Object.assign(document.createElement("span"), { className: "live-dot", ariaHidden: "true" }));
+      else b.querySelector(".live-dot")?.remove();
+    });
+  };
+  // "Sunday Service | November 29, 2026" → "Sunday Service"
+  const shortName = (t) => {
+    const s = String(t || "").split(/\s+[|–—-]\s+|,\s/)[0].trim();
+    return s.length > 2 && s.length <= 40 ? s : "";
+  };
+  const show = (id, title) => {
+    if (onLivePage || !header || closedFor() === id) return;
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "live-strip";
+      bar.setAttribute("role", "status");
+      header.append(bar);
+    }
+    const name = shortName(title);
+    bar.innerHTML = `<span class="live-badge">Live</span>
+      <span class="live-strip__text">${name ? `<strong>${escAttr(name)}</strong> is live now` : "We’re live now"}</span>
+      <a class="btn btn--primary btn--sm" href="live.html">Join live</a>
+      <button class="live-strip__close" type="button" aria-label="Close live notice"><i data-lucide="x"></i></button>`;
+    bar.querySelector(".live-strip__close").addEventListener("click", () => {
+      try { localStorage.setItem(closedKey, id); } catch {}
+      hide();
+    });
+    window.lucide && lucide.createIcons();
+  };
+  const hide = () => { bar?.remove(); bar = null; };
+  let shownId = "";
+  const check = () => fetch(`assets/data/youtube-live.json?t=${Date.now()}`, { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      const live = d?.status === "live" && /^[\w-]{11}$/.test(d.liveVideoId || "");
+      setDots(live);
+      if (!live) { hide(); shownId = ""; return; }
+      if (d.liveVideoId !== shownId || !bar) { shownId = d.liveVideoId; show(d.liveVideoId, d.title); }
+    })
+    .catch(() => {});
+  check();
+  setInterval(() => { if (!document.hidden) check(); }, LIVE_BAR_SECONDS * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+}
+
 function initVideos() {
   // A .yt[data-live] box (Watch Live) plays, right on the page, the stream the build picked
   // with the YouTube API: the live stream if there is one, else the most recent livestream
@@ -1272,6 +1342,7 @@ initFlipbook();
 openTargetDetails();
 initTabs();
 initVideos();
+initLiveBar();
 initReveal();
 initCounters();
 initMinisters();

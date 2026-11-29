@@ -879,6 +879,37 @@ html:not(.no-js) .place__tabs.reveal:not(.is-in) .place__tab { opacity: 0; }
   background: var(--c-white); border-radius: var(--r-card); box-shadow: var(--shadow-md);
 }
 .live-alert__text { flex: 1; font: 700 16px/1.3 var(--f-heading); color: var(--c-primary); }
+/* Every page while a service is live (initLiveBar in main.js): a slim bar under the floating header,
+   and a red dot on the menu's Sermons / Watch Live links */
+.live-strip {
+  display: flex; align-items: center; gap: 10px 14px; width: max-content; max-width: 100%;
+  margin: 10px auto 0; padding: 8px 8px 8px 12px;
+  background: var(--c-white); border-radius: 999px; box-shadow: 0 10px 30px rgba(16, 28, 51, .22);
+  animation: menuDrop .4s var(--ease) both;
+}
+.live-strip__text { flex: 1 1 auto; min-width: 0; font: 500 15px/1.3 var(--f-body); color: var(--c-text); }
+.live-strip__text strong { font-family: var(--f-heading); color: var(--c-primary); }
+.live-strip .btn { flex-shrink: 0; }
+.live-strip__close {
+  display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
+  border: 0; background: none; color: var(--c-text); cursor: pointer;
+}
+.live-strip__close:hover { background: var(--c-soft); }
+.live-strip__close:focus-visible { outline: 3px solid var(--c-secondary); outline-offset: 1px; }
+.live-strip__close svg { width: 18px; height: 18px; }
+@media (max-width: 599px) {
+  .live-strip { width: auto; border-radius: var(--r-card); padding: 6px 4px 6px 12px; gap: 6px; }
+  .live-strip .live-badge { display: none; } /* phones: the text already says "live now"; the dot stays */
+  .live-strip__text { font-size: 14px; }
+  .live-strip__text::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--c-accent); vertical-align: 1px; animation: livePulse 1.4s ease-in-out infinite; }
+  .live-strip .btn { padding: 8px 12px; min-height: 36px; font-size: 13px; }
+}
+.live-dot {
+  display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; vertical-align: middle;
+  background: var(--c-secondary); box-shadow: 0 0 0 3px rgba(255, 72, 94, .25); animation: livePulse 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .live-dot, .live-strip { animation: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* ---------- Cards ---------- */
 .grid { display: grid; gap: 24px; }
