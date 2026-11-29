@@ -88,6 +88,9 @@ export default defineType({
         defineField({ name: "endTime", title: "New end time", type: "string", validation: timeRule, hidden: (p) => p.parent?.kind === "cancelled" }),
         defineField({ name: "note", title: "Note", type: "string", description: "e.g. Combined service at the convention" })
       ], preview: { select: { title: "date", subtitle: "kind" } } })] }),
+    defineField({ name: "replacedBy", title: "Replaced on the days of", type: "array", group: "when", hidden: isRecurring,
+      description: "Other regular gatherings that take this one’s place when they fall on the same day, e.g. Bible Study is replaced by Holy Communion Service on the 1st Tuesday. On those days this one isn’t shown as coming up.",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "event" }], options: { filter: "kind == 'recurring' && _id != ^._id && !(_id in path('drafts.**'))" } })] }),
 
     defineField({ name: "location", title: "Where", type: "string", group: "when", description: "e.g. Main auditorium, or Mercy Seat Chapel & live on YouTube" }),
     defineField({ name: "attendance", title: "In person or online", type: "string", group: "when", initialValue: "inperson",

@@ -14,7 +14,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import * as R from "../../studio/shared/render.js";
-import { todayInChurchTz } from "../../studio/shared/schedule.js";
+import { todayInChurchTz, withReplacements } from "../../studio/shared/schedule.js";
 import { youtubeId } from "../../studio/shared/youtube.js";
 
 export const ROOT = process.cwd();
@@ -143,7 +143,9 @@ export function buildCms(snapshot, youtube = {}, today = todayInChurchTz()) {
   if (site) regions["church-schema"] = R.churchSchema(site);
 
   // ---- Events & announcements ----
-  const events = byType("event").filter((e) => !e.archived);
+  // "Replaced on the days of": e.g. Bible Study is skipped on the 1st Tuesday (Holy Communion Service)
+  const allEvents = byType("event").filter((e) => !e.archived);
+  const events = allEvents.map((e) => withReplacements(e, allEvents, today));
   const live = (e) => R.specialEventDue(e, today);
   // Regular gatherings marked "Show in slider" join it a few days before their next date and stay until the end of that day
   const dueRecurring = events.filter((e) => e.kind === "recurring" && e.inSlider && !e.archived).map((e) => R.recurringAsSlide(e, today)).filter(Boolean);

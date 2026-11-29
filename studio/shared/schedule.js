@@ -111,13 +111,30 @@ export function occurrences(r, exceptions = [], from = todayInChurchTz(), days =
   return out.sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
-/** The next date a regular gathering actually takes place (skipping cancellations),
-    within `days`. The day of the gathering counts until 11:59 PM (church time).
-    Returns { date, time, endTime, note } or null. */
+/** A regular gathering with "Replaced on the days of" set (e.g. Bible Study, replaced by Holy
+    Communion Service on the 1st Tuesday): adds a "replaced" exception for each day in the next
+    `days` on which one of those gatherings takes place, so that day is skipped like a cancellation.
+    `all` = every event (resolved by _id); a replacing gathering cancelled that day doesn't count. */
+export function withReplacements(e, all, from = todayInChurchTz(), days = 70) {
+  const ids = (e.replacedBy || []).map((r) => r?._ref || r?._id || r).filter(Boolean);
+  if (!ids.length) return e;
+  const added = [];
+  for (const other of all.filter((o) => ids.includes(o._id) && !o.archived && o.recurrence)) {
+    for (const o of occurrences(other.recurrence, other.exceptions, from, days)) {
+      if (o.exception?.kind !== "cancelled") added.push({ date: o.date, kind: "replaced", note: other.title });
+    }
+  }
+  const own = (e.exceptions || []).filter((x) => x.kind !== "replaced"); // safe to run twice
+  return added.length ? { ...e, exceptions: [...own, ...added] } : e;
+}
+
+/** The next date a regular gathering actually takes place (skipping cancellations and days
+    another gathering replaces it), within `days`. The day of the gathering counts until 11:59 PM
+    (church time). Returns { date, time, endTime, note } or null. */
 export function nextOccurrence(e, from = todayInChurchTz(), days = 60) {
   for (const o of occurrences(e.recurrence || {}, e.exceptions, from, days)) {
     const x = o.exception;
-    if (x?.kind === "cancelled") continue;
+    if (x?.kind === "cancelled" || x?.kind === "replaced") continue;
     const time = x?.time || e.startTime, endTime = x?.time ? x.endTime : e.endTime;
     return { date: o.date, time, endTime, note: x?.note || "" };
   }
@@ -141,6 +158,7 @@ export function upcomingChanges(r, exceptions, from, days = 21) {
   return occurrences(r, exceptions, from, days).filter((o) => o.exception).map(({ date, exception: x }) => {
     const day = formatDay(date);
     if (x.kind === "cancelled") return `Cancelled on ${day}${x.note ? ` (${x.note})` : ""}`;
+    if (x.kind === "replaced") return `${day}: ${x.note} instead`;
     if (x.kind === "changed") return `${day}: ${x.time ? formatTimeRange(x.time, x.endTime) : "time changed"}${x.note ? ` · ${x.note}` : ""}`;
     return `Special date ${day}${x.time ? ` at ${formatTime(x.time)}` : ""}${x.note ? ` · ${x.note}` : ""}`;
   });

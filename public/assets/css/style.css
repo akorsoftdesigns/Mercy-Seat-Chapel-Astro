@@ -262,7 +262,8 @@ small, .small { font-size: 14px; }
   .primary-nav { display: none; }
   .nav-toggle { display: inline-flex; }
 }
-@media (max-width: 479px) {
+/* Compact header on phones and small tablets (up to 599px; wider, the full-size buttons fit) */
+@media (max-width: 599px) {
   .site-header { top: 10px; padding: 0 12px; }
   .nav-shell { height: 66px; padding: 0 8px 0 12px; gap: 8px; }
   .brand { flex-shrink: 1; min-width: 0; }
@@ -270,10 +271,10 @@ small, .small { font-size: 14px; }
   .nav-actions { gap: 6px; }
   .nav-cta { padding: 10px 11px; min-height: 40px; font-size: 14px; }
   .mobile-menu__cta .btn { font-size: 14px; } /* phone menu buttons match the header's Plan Your Visit (wider screens: both 15px) */
-  .nav-give { display: none; }
   .nav-toggle { padding: 10px 12px; min-height: 40px; }
   .nav-toggle span { display: none; }
 }
+@media (max-width: 479px) { .nav-give { display: none; } } /* Give stays in the phone menu */
 
 /* Header search button: in the centre menu on wide screens; smaller screens use the Search item in the mobile menu */
 .nav-search {
@@ -543,6 +544,7 @@ body.menu-open { overflow: hidden; }
 .special-program__meta span { display: inline-flex; align-items: center; gap: 8px; }
 .special-program__meta svg { width: 18px; height: 18px; color: var(--c-secondary); }
 .special-program__theme { font: 800 26px/1.2 var(--f-heading); color: var(--c-secondary-light); }
+@media (max-width: 639px) { .special-program__theme { font-size: 20px; } } /* smaller than the event name (26px) on phones */
 .special-program__theme span { display: block; margin-bottom: 4px; font-family: var(--f-heading); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
 .special-program__meta a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .special-program__people { font-size: 15px; margin-bottom: 22px; }
@@ -1638,7 +1640,7 @@ html:not(.no-js) .app-promo__text:not(.is-in) :is(.app-promo__features li, .stor
   .app-promo__devices { height: 560px; max-width: 520px; width: 100%; margin: 0 auto; }
 }
 @media (max-width: 559px) {
-  .app-promo__devices { height: 440px; }
+  .app-promo__devices { height: 440px; max-width: 350px; } /* keeps the two small phones overlapping on wider phones (no gap between them) */
   .app-promo__devices::before { width: 320px; height: 320px; }
   .phone { width: 200px; border-radius: 34px; padding: 8px; }
   .phone__screen { border-radius: 27px; }

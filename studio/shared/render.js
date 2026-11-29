@@ -133,14 +133,16 @@ const eventTime = (e, compact) => e.timeNote || formatTimeRange(e.startTime, e.e
     those are on the flyer). Uses the event's "Where" when filled in; otherwise its
     "In person or online" setting: in person → the church address (Site Settings),
     online → "Zoom" when the join link or details mention Zoom, else "Online".
-    The online part is left out for prayer-line events (the number is on the flyer). */
+    Prayer-line events ("Show the prayer line number") show "On the prayer line" instead of
+    the online part (the number itself is on the flyer). */
 function slidePlaces(c, e) {
   if (e.location) return [["map-pin", e.location]];
   const att = e.attendance || "inperson";
   const zoom = /zoom\.us/i.test(e.joinUrl || "") || (e.details || []).some((x) => /zoom/i.test(x.text || ""));
   return [
     att !== "online" && c.site.address && ["map-pin", c.site.address],
-    att !== "inperson" && !e.showPrayerLine && ["video", zoom ? "Zoom" : "Online"]
+    att !== "inperson" && !e.showPrayerLine && ["video", zoom ? "Zoom" : "Online"],
+    e.showPrayerLine && ["phone", "On the prayer line"]
   ].filter(Boolean);
 }
 
@@ -234,9 +236,14 @@ export const sliderLeadDays = (e) => e.sliderDaysBefore ?? (e.recurrence?.freque
 const weekOf = (ymd) => addDays(ymd, -new Date(`${ymd}T00:00:00Z`).getUTCDay());
 
 /** "Every Tuesday" → "This Tuesday" when the date is in the current week (Sunday–Saturday),
-    "Next Tuesday" when it falls in the following week. */
-export const weekLabel = (label, date, today) =>
-  String(label || "").replace(/^Every /, weekOf(date) === weekOf(today) ? "This " : "Next ");
+    "Next Tuesday" when it falls in the following week. Monthly ones on a set weekday
+    ("1st Tuesday · Monthly") become "This Tuesday" from the Sunday of that week, and keep
+    their label before then. */
+export const weekLabel = (label, date, today) => {
+  const s = String(label || ""), thisWeek = weekOf(date) === weekOf(today);
+  if (/^Every /.test(s)) return s.replace(/^Every /, thisWeek ? "This " : "Next ");
+  return thisWeek ? s.replace(/^(?:1st|2nd|3rd|4th|Last) (\w+day) · Monthly/, "This $1") : s;
+};
 
 /** A regular gathering as a slide for its next date (or null when it isn't due yet).
     It appears `sliderLeadDays` days ahead, stays until 11:59 PM on the day, then moves
