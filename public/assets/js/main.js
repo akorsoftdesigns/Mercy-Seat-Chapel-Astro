@@ -727,6 +727,10 @@ function setupYt(box) {
    (initVideos), so it only gets the red dot added to the menu's Sermons / Watch Live links.
    To turn it off, set LIVE_BAR_SECONDS to 0. */
 const LIVE_BAR_SECONDS = 60;
+const LIVE_BAR_DELAY = 3; // seconds after the page opens before the bar slides in (catches the eye)
+// Every live blink (bar's LIVE dot, menu dots, hero Watch Live icon) uses the livePulse animation;
+// each starts when its element appears, so this lines them all up to pulse together.
+const syncLivePulses = () => document.getAnimations?.().forEach((a) => { if (a.animationName === "livePulse") a.startTime = 0; });
 function initLiveBar() {
   if (!LIVE_BAR_SECONDS) return;
   const header = document.getElementById("site-header");
@@ -738,6 +742,7 @@ function initLiveBar() {
   const setDots = (on) => {
     if (on === dots) return;
     dots = on;
+    document.documentElement.classList.toggle("is-live", on); // e.g. blinks the hero's Watch Live icon (style.css)
     document.querySelectorAll('#site-header .nav-link[href="sermons.html"], #site-header .dropdown a[href="live.html"], #mobile-menu a[href="live.html"]').forEach((a) => {
       if (on) a.insertAdjacentHTML("beforeend", '<span class="live-dot" aria-hidden="true"></span><span class="sr-only"> (live now)</span>');
       else a.querySelectorAll(".live-dot, .live-dot + .sr-only").forEach((s) => s.remove());
@@ -748,6 +753,7 @@ function initLiveBar() {
       if (on) b.firstChild.after(Object.assign(document.createElement("span"), { className: "live-dot", ariaHidden: "true" }));
       else b.querySelector(".live-dot")?.remove();
     });
+    if (on) syncLivePulses();
   };
   // "Sunday Service | November 29, 2026" → "Sunday Service"
   const shortName = (t) => {
@@ -760,18 +766,19 @@ function initLiveBar() {
       bar = document.createElement("div");
       bar.className = "live-strip";
       bar.setAttribute("role", "status");
-      header.append(bar);
+      // Slides in LIVE_BAR_DELAY seconds after the page opened (straight away if that time has passed)
+      const el = bar, wait = Math.max(0, LIVE_BAR_DELAY * 1000 - performance.now());
+      setTimeout(() => { if (bar === el) { header.append(el); syncLivePulses(); } }, wait);
     }
     const name = shortName(title);
     bar.innerHTML = `<span class="live-badge">Live</span>
-      <span class="live-strip__text">${name ? `<strong>${escAttr(name)}</strong> is live now` : "We’re live now"}</span>
+      <span class="live-strip__text">${name ? `<strong>${escAttr(name)}</strong><span class="live-strip__now"> is live now</span>` : "We’re live now"}</span>
       <a class="btn btn--primary btn--sm" href="live.html">Join live</a>
-      <button class="live-strip__close" type="button" aria-label="Close live notice"><i data-lucide="x"></i></button>`;
+      <button class="live-strip__close" type="button" aria-label="Close live notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
     bar.querySelector(".live-strip__close").addEventListener("click", () => {
       try { localStorage.setItem(closedKey, id); } catch {}
       hide();
     });
-    window.lucide && lucide.createIcons();
   };
   const hide = () => { bar?.remove(); bar = null; };
   let shownId = "";
