@@ -832,9 +832,10 @@ function initVideos() {
     if (win) {
       box.dataset.src = `https://www.youtube-nocookie.com/embed/live_stream?channel=${SITE.youtubeChannelId}&autoplay=1&rel=0`;
       box.classList.add("yt--poster");
+      const [name, time] = (win.label || "Service").split(" · "); // "Sunday Service · 10:00 AM" → name / time lines
       box.innerHTML = `<img src="${SITE.livePoster}" alt="">
         <div class="yt__overlay"><button class="yt__play" type="button" aria-label="Play: join ${escAttr(win.label || "the service")} live"><i data-lucide="play"></i></button>
-          <span class="yt__caption"><strong>${escAttr(win.label || "Service")}</strong><span>Press play to join live</span></span></div>`;
+          <span class="yt__caption"><strong>${escAttr(name)}</strong><span>${time ? `${escAttr(time)} · ` : ""}Press play to join live</span></span></div>`;
       return;
     }
     let shown = ""; // the video in this player
