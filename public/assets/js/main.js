@@ -16,7 +16,15 @@ const SITE_FIXED = {
   dashboardUrl: "https://crm.mercyseatchapel.org/",
   // The church's position on Google Maps (latitude,longitude), where the map "zoom in" on the Contact and
   // Plan a Visit pages heads (initMapZoom). Update it together with the address if the church moves.
-  mapCenter: "39.1448497,-77.1731099"
+  mapCenter: "39.1448497,-77.1731099",
+  // Service windows (church time, Eastern): during these, Watch Live shows YouTube's own "whatever the
+  // channel is streaming now" player, so it goes live with the stream even if no website update has run.
+  // Outside them it shows the stream the build picked (liveVideoId). Days: Sun Mon Tue Wed Thu Fri Sat.
+  // Change them here if service times change (24-hour "HH:MM"). Empty list [] = turned off.
+  liveWindows: [
+    { day: "Sun", from: "09:45", to: "13:30" }, // Sunday Service, 10:00 AM
+    { day: "Tue", from: "19:15", to: "21:30" }  // Bible Study / Holy Communion, 7:30 PM
+  ]
 };
 
 /* Contact details, service times, links and the Watch Live video are edited in the
@@ -796,6 +804,13 @@ function initLiveBar() {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
 }
 
+// True during one of SITE.liveWindows, in church time (Eastern), whatever the visitor's time zone
+function inLiveWindow(now = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(now).map((x) => [x.type, x.value]));
+  const hhmm = `${p.hour}:${p.minute}`;
+  return (SITE.liveWindows || []).some((w) => w.day === p.weekday && hhmm >= w.from && hhmm < w.to);
+}
 function initVideos() {
   // A .yt[data-live] box (Watch Live) plays, right on the page, the stream the build picked
   // with the YouTube API: the live stream if there is one, else the most recent livestream
@@ -808,6 +823,12 @@ function initVideos() {
   // Reading the file uses no YouTube quota. To turn the switch off, set LIVE_CHECK_SECONDS to 0.
   const LIVE_CHECK_SECONDS = 30;
   document.querySelectorAll(".yt[data-live]").forEach((box) => {
+    // In a service window (SITE.liveWindows) YouTube's channel live player is shown straight away
+    // (it shows YouTube's waiting/offline screen until the stream starts); no live file checks then.
+    if (inLiveWindow()) {
+      box.innerHTML = ytIframe(`https://www.youtube-nocookie.com/embed/live_stream?channel=${SITE.youtubeChannelId}&rel=0`, box.dataset.title);
+      return;
+    }
     let shown = ""; // the video in this player
     const use = (id) => {
       shown = id; box.dataset.id = id; delete box.dataset.src;
