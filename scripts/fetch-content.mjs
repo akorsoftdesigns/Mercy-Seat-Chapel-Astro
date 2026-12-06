@@ -75,7 +75,7 @@ async function youtubeLive(channel, key) {
   const latest = items.filter((v) => v.liveStreamingDetails?.actualEndTime)
     .sort((a, b) => Date.parse(b.liveStreamingDetails.actualEndTime) - Date.parse(a.liveStreamingDetails.actualEndTime))[0];
   const live = items.find((v) => v.snippet?.liveBroadcastContent === "live");
-  return { live: live?.id || "", liveTitle: live?.snippet?.title || "", liveStarted: live?.liveStreamingDetails?.actualStartTime || "", latest: latest?.id || "" };
+  return { live: live?.id || "", liveTitle: live?.snippet?.title || "", latest: latest?.id || "" };
 }
 
 /* ---------- 2b. A channel's livestreams (its YouTube "Live" tab), newest first ----------
@@ -246,8 +246,7 @@ async function main() {
       const liveVideoId = yt.live || yt.latest || dashboard || "";
       const status = yt.live ? "live" : yt.latest ? "latest" : dashboard ? "dashboard" : "none";
       // title only while live: every page's "We're live now" bar names the stream (initLiveBar in main.js)
-      // "started" (only while live): browsers ignore a "live" more than LIVE_MAX_HOURS old (main.js)
-      youtubeLiveChoice = { liveVideoId, status, ...(yt.live && yt.liveTitle && { title: yt.liveTitle }), ...(yt.live && yt.liveStarted && { started: yt.liveStarted }) };
+      youtubeLiveChoice = { liveVideoId, status, ...(yt.live && yt.liveTitle && { title: yt.liveTitle }) };
       await save(path.join(PUBLIC, "assets/data/youtube-live.json"), json(youtubeLiveChoice)); // public, no key: the mobile app reads it
       log(`YouTube live: ${status}${liveVideoId ? ` (${liveVideoId})` : ""}`);
     } catch (e) { console.warn("[content] YouTube live check failed; using the dashboard's livestream link:", e.message); }

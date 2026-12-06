@@ -892,7 +892,6 @@ html:not(.no-js) .place__tabs.reveal:not(.is-in) .place__tab { opacity: 0; }
 }
 /* While a menu dropdown is open the bar fades (70% transparent), so the dropdown keeps the focus */
 .site-header:has(.nav-item:is(:hover, :focus-within, .is-open) > .dropdown) .live-strip { opacity: .3; }
-.live-strip--still { animation: none; } /* later pages of a visit: already there, no slide (main.js) */
 @keyframes liveSlide { from { opacity: 0; transform: translateY(-36px); } to { opacity: 1; transform: none; } }
 /* Open dropdowns stay above the live bar */
 .nav-shell { position: relative; z-index: 2; }

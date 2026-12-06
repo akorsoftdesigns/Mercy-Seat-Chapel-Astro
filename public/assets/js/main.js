@@ -725,15 +725,9 @@ function setupYt(box) {
    the tab is visible; no YouTube quota. The bar sits under the header with a "Join live" link to Watch
    Live, and can be closed (remembered for that stream only). Watch Live itself has its own bar
    (initVideos), so it only gets the red dot added to the menu's Sermons / Watch Live links.
-   It slides in only on the first page of a visit; on the next pages it is simply there.
    To turn it off, set LIVE_BAR_SECONDS to 0. */
 const LIVE_BAR_SECONDS = 60;
 const LIVE_BAR_DELAY = 3; // seconds after the page opens before the bar slides in (catches the eye)
-// Safety net: a "live" status this many hours after the stream started is treated as ended, in case
-// no website update ran after the stream finished (normally the live watcher clears it in minutes).
-const LIVE_MAX_HOURS = 5;
-const isLiveNow = (d) => d?.status === "live" && /^[\w-]{11}$/.test(d.liveVideoId || "")
-  && !(Date.now() - Date.parse(d.started) > LIVE_MAX_HOURS * 3600e3); // no "started" = can't tell: trust it
 // Every live blink (bar's LIVE dot, menu dots, hero Watch Live icon) uses the livePulse animation;
 // each starts when its element appears, so this lines them all up to pulse together.
 const syncLivePulses = () => document.getAnimations?.().forEach((a) => { if (a.animationName === "livePulse") a.startTime = 0; });
@@ -772,13 +766,8 @@ function initLiveBar() {
       bar = document.createElement("div");
       bar.className = "live-strip";
       bar.setAttribute("role", "status");
-      // First page of the visit: slides in LIVE_BAR_DELAY seconds after the page opened (straight
-      // away if that time has passed). Later pages (same tab, same stream): there at once, no slide.
-      const seenKey = "msc-live-bar-seen";
-      let seen = false;
-      try { seen = sessionStorage.getItem(seenKey) === id; sessionStorage.setItem(seenKey, id); } catch {}
-      if (seen) bar.classList.add("live-strip--still");
-      const el = bar, wait = seen ? 0 : Math.max(0, LIVE_BAR_DELAY * 1000 - performance.now());
+      // Slides in LIVE_BAR_DELAY seconds after the page opened (straight away if that time has passed)
+      const el = bar, wait = Math.max(0, LIVE_BAR_DELAY * 1000 - performance.now());
       setTimeout(() => { if (bar === el) { header.append(el); syncLivePulses(); } }, wait);
     }
     const name = shortName(title);
@@ -796,7 +785,7 @@ function initLiveBar() {
   const check = () => fetch(`assets/data/youtube-live.json?t=${Date.now()}`, { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .then((d) => {
-      const live = isLiveNow(d);
+      const live = d?.status === "live" && /^[\w-]{11}$/.test(d.liveVideoId || "");
       setDots(live);
       if (!live) { hide(); shownId = ""; return; }
       if (d.liveVideoId !== shownId || !bar) { shownId = d.liveVideoId; show(d.liveVideoId, d.title); }
@@ -847,7 +836,7 @@ function initVideos() {
     const check = () => fetch(`assets/data/youtube-live.json?t=${Date.now()}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        const id = d?.liveVideoId || "", live = isLiveNow(d);
+        const id = d?.liveVideoId || "", live = d?.status === "live";
         if (!/^[\w-]{11}$/.test(id)) return;
         const started = !!box.querySelector("iframe");
         if (id !== shown && (!started || live)) started ? showBar(id) : use(id);
